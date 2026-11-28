@@ -1,0 +1,15 @@
+name = "socmed-automation"
+main = "src/server/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Secrets: wrangler secret put TURSO_DATABASE_URL / TURSO_AUTH_TOKEN / JWT_SECRET / CRON_SECRET / ANTHROPIC_API_KEY
