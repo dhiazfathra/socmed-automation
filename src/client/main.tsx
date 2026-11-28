@@ -14,6 +14,11 @@ import Inbox from './pages/Inbox'
 import Automations from './pages/Automations'
 import Analytics from './pages/Analytics'
 import Settings from './pages/Settings'
+import Research from './pages/Research'
+import Agent from './pages/Agent'
+import Engagement from './pages/Engagement'
+import Collection from './components/Collection'
+import { BookOpen, Palette } from 'lucide-react'
 
 type Me = { id: string; email: string; name: string; timezone: string }
 type Ctx = { me: Me | null; reloadMe: () => Promise<void>; toast: (m: string, kind?: 'ok' | 'err') => void }
@@ -52,6 +57,11 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/app/automations" element={<Private><Automations /></Private>} />
           <Route path="/app/analytics" element={<Private><Analytics /></Private>} />
           <Route path="/app/settings" element={<Private><Settings /></Private>} />
+          <Route path="/app/research" element={<Private><Research /></Private>} />
+          <Route path="/app/agent" element={<Private><Agent /></Private>} />
+          <Route path="/app/engagement" element={<Private><Engagement /></Private>} />
+          <Route path="/app/studio" element={<Private><Collection path="/snippets" title="Studio" subtitle="Reusable post templates, hashtag sets and signatures. Insert them from the composer." icon={<Palette />} emptyBody="Save a template or hashtag set you use often." kinds={['template', 'hashtags', 'signature']} bodyLabel="Content" copyable /></Private>} />
+          <Route path="/app/knowledge" element={<Private><Collection path="/knowledge" title="Knowledge" subtitle="Facts about your brand: products, prices, tone, FAQs. The AI Agent reads these when planning." icon={<BookOpen />} emptyBody="Add what the AI should know, like your product line or your voice." bodyLabel="What the AI should know" /></Private>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Provider>

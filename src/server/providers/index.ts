@@ -8,7 +8,9 @@ export interface Provider {
   publish(c: Creds, p: PublishInput): Promise<PublishResult>
   fetchInbox?(c: Creds): Promise<InboxEntry[]>
   reply?(c: Creds, item: { externalId: string; meta?: any }, text: string): Promise<void>
+  metrics?(c: Creds, externalId: string): Promise<Metrics>
 }
+export type Metrics = { likes: number; reposts: number; replies: number }
 
 async function j(res: Response) {
   const text = await res.text()
@@ -70,6 +72,11 @@ const bluesky: Provider = {
         meta: { uri: x.uri, cid: x.cid, root: x.record?.reply?.root ?? { uri: x.uri, cid: x.cid } },
       }))
   },
+  async metrics(_c, uri) {
+    const r = await j(await fetch(`https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris=${encodeURIComponent(uri)}`))
+    const p = r.posts?.[0] ?? {}
+    return { likes: p.likeCount ?? 0, reposts: (p.repostCount ?? 0) + (p.quoteCount ?? 0), replies: p.replyCount ?? 0 }
+  },
   async reply(c, item, text) {
     const m = item.meta
     await bskyCreatePost(c, text, { root: m.root, parent: { uri: m.uri, cid: m.cid } })
@@ -98,6 +105,10 @@ const mastodon: Provider = {
       externalId: n.status.id, kind: 'mention', author: `@${n.account.acct}`,
       text: stripHtml(n.status.content), url: n.status.url, receivedAt: n.created_at, meta: { acct: n.account.acct },
     }))
+  },
+  async metrics(c, id) {
+    const s = await j(await fetch(`${mHost(c)}/api/v1/statuses/${id}`, { headers: mAuth(c) }))
+    return { likes: s.favourites_count, reposts: s.reblogs_count, replies: s.replies_count }
   },
   async reply(c, item, text) {
     const body = text.includes(`@${item.meta?.acct}`) ? text : `@${item.meta?.acct} ${text}`

@@ -28,6 +28,15 @@ const SCHEMA = [
     external_id TEXT NOT NULL, kind TEXT NOT NULL, author TEXT NOT NULL,
     text TEXT NOT NULL, url TEXT, meta TEXT, replied INTEGER NOT NULL DEFAULT 0,
     received_at TEXT NOT NULL, UNIQUE(channel_id, external_id))`,
+  `CREATE TABLE IF NOT EXISTS knowledge (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS snippets (
+    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS oauth_states (
+    state TEXT PRIMARY KEY, user_id TEXT NOT NULL, provider TEXT NOT NULL, verifier TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
   `CREATE INDEX IF NOT EXISTS posts_due ON posts(status, scheduled_at)`,
 ]
 

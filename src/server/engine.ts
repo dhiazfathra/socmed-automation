@@ -1,10 +1,13 @@
 import type { Client } from '@libsql/client/web'
-import { PUBLISHERS } from './providers'
-import { open } from './vault'
+import { PUBLISHERS, type Provider } from './providers'
+import { open, seal } from './vault'
+import { OAUTH, envKey, refreshIfNeeded } from './providers/oauth'
+import type { Env } from './env'
 import { uid } from './db'
 
 /** Publish one post to all its targets and roll the per-target results into a post status. */
-export async function publishPost(client: Client, secret: string, postId: string) {
+export async function publishPost(client: Client, env: Env, postId: string) {
+  const secret = env.JWT_SECRET
   // Claim the post so overlapping cron runs don't double-publish.
   const claim = await client.execute({
     sql: `UPDATE posts SET status='publishing' WHERE id=? AND status IN ('scheduled','draft','failed','partial')`,
@@ -13,17 +16,28 @@ export async function publishPost(client: Client, secret: string, postId: string
   if (claim.rowsAffected === 0) return
   const post = (await client.execute({ sql: 'SELECT * FROM posts WHERE id=?', args: [postId] })).rows[0] as any
   const targets = (await client.execute({
-    sql: `SELECT t.id, t.status, c.provider, c.credentials FROM post_targets t JOIN channels c ON c.id=t.channel_id WHERE t.post_id=?`,
+    sql: `SELECT t.id, t.status, c.id AS channel_id, c.provider, c.credentials FROM post_targets t JOIN channels c ON c.id=t.channel_id WHERE t.post_id=?`,
     args: [postId],
   })).rows as any[]
 
   let ok = 0
   for (const t of targets) {
     if (t.status === 'published') { ok++; continue }
-    const pub = PUBLISHERS[t.provider]
     try {
-      if (!pub) throw new Error(`${t.provider} needs an OAuth app; not connected for publishing`)
-      const creds = await open(secret, t.credentials)
+      let creds = await open(secret, t.credentials)
+      let pub: Pick<Provider, 'publish'> | undefined = PUBLISHERS[t.provider]
+      if (!pub && OAUTH[t.provider]) {
+        const k = envKey(t.provider)
+        const id = env.raw(`${k}_CLIENT_ID`), sec = env.raw(`${k}_CLIENT_SECRET`)
+        if (!id || !sec) throw new Error(`${k}_CLIENT_ID / ${k}_CLIENT_SECRET are not configured`)
+        const fresh = await refreshIfNeeded(t.provider, id, sec, creds)
+        if (fresh) {
+          creds = fresh
+          await client.execute({ sql: 'UPDATE channels SET credentials=? WHERE id=?', args: [await seal(secret, fresh), t.channel_id] })
+        }
+        pub = OAUTH[t.provider]
+      }
+      if (!pub) throw new Error(`No publisher for ${t.provider}`)
       const r = await pub.publish(creds, { content: post.content, title: post.title, mediaUrl: post.media_url })
       await client.execute({
         sql: `UPDATE post_targets SET status='published', external_id=?, external_url=?, error=NULL WHERE id=?`,
@@ -42,13 +56,13 @@ export async function publishPost(client: Client, secret: string, postId: string
   return status
 }
 
-export async function publishDue(client: Client, secret: string, userId?: string) {
+export async function publishDue(client: Client, env: Env, userId?: string) {
   const rows = (await client.execute({
     sql: `SELECT id FROM posts WHERE status='scheduled' AND scheduled_at <= ? ${userId ? 'AND user_id=?' : ''} LIMIT 25`,
     args: userId ? [new Date().toISOString(), userId] : [new Date().toISOString()],
   })).rows
   const out: Record<string, string | undefined> = {}
-  for (const r of rows) out[String(r.id)] = await publishPost(client, secret, String(r.id))
+  for (const r of rows) out[String(r.id)] = await publishPost(client, env, String(r.id))
   return out
 }
 

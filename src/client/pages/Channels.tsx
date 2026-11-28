@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Lock, Plug, Plus, Trash2 } from 'lucide-react'
 import { PROVIDERS, type ProviderInfo } from '../../shared/providers'
 import { api, type Channel } from '../lib/api'
@@ -13,6 +14,19 @@ export default function Channels() {
   const [vals, setVals] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const { data: prov } = useApi<{ oauth: Record<string, boolean> }>('/providers')
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const ok = params.get('connected'), bad = params.get('error')
+    if (ok) toast(`Connected ${ok}`)
+    if (bad) toast(bad, 'err')
+    if (ok || bad) setParams({}, { replace: true })
+  }, [params, setParams, toast])
+  const ready = (p: ProviderInfo) => p.mode === 'direct' || !!prov?.oauth[p.id]
+  const pick = (p: ProviderInfo) => {
+    if (p.mode === 'oauth') { window.location.href = `/api/oauth/${p.id}/start`; return }
+    setPicking(p); setVals({}); setErr(null)
+  }
 
   const connect = async () => {
     if (!picking) return
@@ -50,14 +64,14 @@ export default function Channels() {
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-500">Add a channel</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {PROVIDERS.map((p) => (
-          <button key={p.id} disabled={p.mode === 'oauth'} onClick={() => { setPicking(p); setVals({}); setErr(null) }}
+          <button key={p.id} disabled={!ready(p)} onClick={() => pick(p)}
             className="card group flex items-center gap-3 p-4 text-left transition enabled:hover:-translate-y-0.5 enabled:hover:border-brand-500/40 disabled:opacity-60">
             <ProviderBadge provider={p.id} size={36} />
             <div className="min-w-0 flex-1">
               <div className="font-semibold">{p.name}</div>
-              <div className="truncate text-xs text-zinc-500">{p.mode === 'oauth' ? 'Needs an OAuth developer app' : p.blurb}</div>
+              <div className="truncate text-xs text-zinc-500">{ready(p) ? p.blurb : `Set ${p.id.toUpperCase()}_CLIENT_ID to enable`}</div>
             </div>
-            {p.mode === 'oauth' ? <Lock size={16} className="text-zinc-400" /> : <Plus size={18} className="text-brand-500 transition group-hover:rotate-90" />}
+            {!ready(p) ? <Lock size={16} className="text-zinc-400" /> : <Plus size={18} className="text-brand-500 transition group-hover:rotate-90" />}
           </button>
         ))}
       </div>

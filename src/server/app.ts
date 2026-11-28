@@ -55,7 +55,7 @@ app.get('/cron/tick', async (c) => {
   const auth = c.req.header('authorization')
   if (env.CRON_SECRET && auth !== `Bearer ${env.CRON_SECRET}`) return c.json({ error: 'unauthorized' }, 401)
   const client = await db(env)
-  return c.json({ published: await publishDue(client, env.JWT_SECRET), inbox: await syncInbox(client, env.JWT_SECRET) })
+  return c.json({ published: await publishDue(client, env), inbox: await syncInbox(client, env.JWT_SECRET) })
 })
 
 /* ---------- authed ---------- */
@@ -173,7 +173,7 @@ async function savePost(c: any, id: string | null) {
   const res = await client.batch(stmts, 'write')
   if (id && res[0].rowsAffected === 0) return c.json({ error: 'Published posts cannot be edited' }, 409)
   if (action === 'now') {
-    const s = await publishPost(client, getEnv(c).JWT_SECRET, postId)
+    const s = await publishPost(client, getEnv(c), postId)
     return c.json({ id: postId, status: s })
   }
   return c.json({ id: postId, status })
@@ -198,7 +198,7 @@ api.post('/posts/:id/publish', async (c) => {
   const client = await db(env)
   const own = (await client.execute({ sql: 'SELECT id FROM posts WHERE id=? AND user_id=?', args: [c.req.param('id'), c.get('userId')] })).rows[0]
   if (!own) return c.json({ error: 'not found' }, 404)
-  return c.json({ status: await publishPost(client, env.JWT_SECRET, c.req.param('id')) })
+  return c.json({ status: await publishPost(client, env, c.req.param('id')) })
 })
 
 api.delete('/posts/:id', async (c) => {
@@ -211,7 +211,7 @@ api.delete('/posts/:id', async (c) => {
 
 api.post('/publish-due', async (c) => {
   const env = getEnv(c)
-  return c.json(await publishDue(await db(env), env.JWT_SECRET, c.get('userId')))
+  return c.json(await publishDue(await db(env), env, c.get('userId')))
 })
 
 /* inbox */
@@ -302,6 +302,9 @@ api.post('/ai/caption', async (c) => {
   if (!String(prompt ?? '').trim()) return c.json({ error: 'Describe what the post is about' }, 400)
   return c.json(await generateCaption(getEnv(c), { prompt, tone, provider }))
 })
+
+import { registerExtra } from './routes/extra'
+registerExtra(app, api)
 
 app.route('/', api)
 

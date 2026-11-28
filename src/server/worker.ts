@@ -13,7 +13,7 @@ export default {
     return env.ASSETS.fetch(req)
   },
   async scheduled(_e: ScheduledController, env: Bindings, ctx: ExecutionContext) {
-    const secret = env.JWT_SECRET
-    ctx.waitUntil(db(env).then(async (c) => { await publishDue(c, secret); await syncInbox(c, secret) }))
+    const e = { ...env, raw: (k: string) => (env as any)[k] }
+    ctx.waitUntil(db(e).then(async (c) => { await publishDue(c, e); await syncInbox(c, env.JWT_SECRET) }))
   },
 }

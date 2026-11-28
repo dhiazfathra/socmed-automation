@@ -4,6 +4,7 @@ import { providerById } from '../../shared/providers'
 import { api, type Channel, type Post } from '../lib/api'
 import { useApp } from '../main'
 import { Modal, ProviderBadge } from './ui'
+import { useApi } from '../lib/hooks'
 
 const toLocalInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
@@ -11,6 +12,7 @@ export default function Composer({ open, onClose, channels, post, defaultDate, o
   open: boolean; onClose: () => void; channels: Channel[]; post?: Post | null; defaultDate?: Date | null; onSaved: () => void
 }) {
   const { toast } = useApp()
+  const { data: snippets } = useApi<{ id: string; title: string; body: string; kind: string }[]>(open ? '/snippets' : null)
   const [content, setContent] = useState('')
   const [title, setTitle] = useState('')
   const [mediaUrl, setMediaUrl] = useState('')
@@ -77,9 +79,18 @@ export default function Composer({ open, onClose, channels, post, defaultDate, o
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="label !mb-0" htmlFor="content">Post</label>
-              <button type="button" className="flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400" onClick={() => setAi((a) => ({ ...a, open: !a.open }))}>
-                <Sparkles size={14} /> AI assist
-              </button>
+              <div className="flex items-center gap-3">
+                {!!snippets?.length && (
+                  <select aria-label="Insert from Studio" className="rounded-lg bg-transparent text-xs font-semibold text-zinc-500 outline-none" value=""
+                    onChange={(e) => { const sn = snippets.find((x) => x.id === e.target.value); if (sn) setContent((c) => (c ? c + '\n\n' + sn.body : sn.body)) }}>
+                    <option value="">+ Studio</option>
+                    {snippets.map((sn) => <option key={sn.id} value={sn.id}>{sn.kind}: {sn.title}</option>)}
+                  </select>
+                )}
+                <button type="button" className="flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400" onClick={() => setAi((a) => ({ ...a, open: !a.open }))}>
+                  <Sparkles size={14} /> AI assist
+                </button>
+              </div>
             </div>
             <textarea id="content" className="input min-h-44 resize-y leading-relaxed" placeholder="What's happening?" value={content} onChange={(e) => setContent(e.target.value)} />
             <div className="mt-2 flex flex-wrap gap-2">
