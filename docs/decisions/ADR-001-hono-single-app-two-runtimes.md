@@ -17,8 +17,8 @@ All API routes live in one Hono app (`src/server/app.ts`, mounted at `/api`). Ea
 The server code uses Web APIs only (fetch, WebCrypto) so it runs unchanged on both.
 
 ## Alternatives Considered
-- **Next.js:** works on Vercel, but Cloudflare needs an adapter (OpenNext/vinext). Rejected because Hono was a stated requirement and runs natively on both.
-- **Separate API and frontend deployments:** this adds CORS and cross-site cookies. Rejected: one origin keeps auth simple.
+- Next.js: works on Vercel, but Cloudflare needs an adapter (OpenNext/vinext). Rejected because Hono was a stated requirement and runs natively on both.
+- Separate API and frontend deployments: this adds CORS and cross-site cookies. Rejected: one origin keeps auth simple.
 
 ## Consequences
 - No Node-only libraries on the server. Password hashing uses WebCrypto PBKDF2, capped at 100k iterations because that is the Workers limit.
