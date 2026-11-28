@@ -1,3 +1,4 @@
+/// <reference types="@cloudflare/workers-types" />
 import app from './app'
 import { db } from './db'
 import { publishDue, syncInbox } from './engine'
