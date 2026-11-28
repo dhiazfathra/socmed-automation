@@ -81,7 +81,7 @@ export function registerExtra(app: Hono<AuthVars>, api: Hono<AuthVars>) {
     if (!q) return c.json({ error: 'Enter a hashtag or keyword' }, 400)
     const posts = await fetch(`https://mastodon.social/api/v1/timelines/tag/${encodeURIComponent(q)}?limit=20`).then((r) => r.json() as any).catch(() => [])
     return c.json((Array.isArray(posts) ? posts : []).map((p: any) => ({
-      author: `@${p.account.acct}`, text: String(p.content).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+      author: `@${p.account.acct}`, text: String(p.content).replace(/<\/p>|<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
       url: p.url, likes: p.favourites_count, reposts: p.reblogs_count, replies: p.replies_count, at: p.created_at,
     })).sort((a: any, b: any) => b.likes + b.reposts - (a.likes + a.reposts)))
   })
@@ -130,7 +130,7 @@ export function registerExtra(app: Hono<AuthVars>, api: Hono<AuthVars>) {
   /* ---------- AI Agent: turn a goal into a week of scheduled drafts ---------- */
   api.post('/agent/plan', async (c) => {
     const env = getEnv(c)
-    const { goal, days = 7, perDay = 1, channelIds = [], hour = 10 } = await c.req.json()
+    const { goal, days = 7, perDay = 1, channelIds = [], hour = 10, tzOffset = 0 } = await c.req.json()
     if (!String(goal ?? '').trim()) return c.json({ error: 'Tell the agent what you want to achieve' }, 400)
     const n = Math.min(Math.max(1, Number(days)), 14) * Math.min(Math.max(1, Number(perDay)), 3)
     const client = await db(env)
@@ -146,7 +146,9 @@ export function registerExtra(app: Hono<AuthVars>, api: Hono<AuthVars>) {
       ? (await client.execute({ sql: `SELECT id FROM channels WHERE user_id=? AND id IN (${channelIds.map(() => '?').join(',')})`, args: [userId, ...channelIds] })).rows.map((r) => String(r.id))
       : []
     const per = Math.ceil(n / Math.min(Math.max(1, Number(days)), 14))
-    const start = new Date(); start.setDate(start.getDate() + 1); start.setHours(Number(hour), 0, 0, 0)
+    // tzOffset is the browser's getTimezoneOffset(), so 'hour' lands in the user's local time
+    const start = new Date(); start.setUTCDate(start.getUTCDate() + 1); start.setUTCHours(Number(hour), 0, 0, 0)
+    start.setTime(start.getTime() + Number(tzOffset) * 60000)
     const stmts: { sql: string; args: any[] }[] = []
     const created = posts.map((content, i) => {
       const when = new Date(start.getTime() + Math.floor(i / per) * 86400_000 + (i % per) * 4 * 3600_000)

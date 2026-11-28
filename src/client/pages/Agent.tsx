@@ -22,7 +22,7 @@ export default function Agent() {
 
   const run = async () => {
     setBusy(true)
-    try { setResult(await api('/agent/plan', { body: { goal, days, perDay, hour, channelIds: sel } })); toast('Plan created as drafts') }
+    try { setResult(await api('/agent/plan', { body: { goal, days, perDay, hour, channelIds: sel, tzOffset: new Date().getTimezoneOffset() } })); toast('Plan created as drafts') }
     catch (e) { toast((e as Error).message, 'err') } finally { setBusy(false) }
   }
 
