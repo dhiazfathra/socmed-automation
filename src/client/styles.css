@@ -46,3 +46,6 @@ body {
 
 .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, 0.3); border-radius: 9px; }
+
+/* grid children may shrink below content width, so long text truncates instead of overflowing */
+.grid > * { min-width: 0; }

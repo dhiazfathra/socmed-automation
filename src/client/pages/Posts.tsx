@@ -141,7 +141,7 @@ export default function Posts() {
                         onClick={() => setEditing({ post: p })}
                         className="flex w-full items-center gap-1.5 rounded-lg bg-white px-1.5 py-1 text-left text-[11px] shadow-sm ring-1 ring-zinc-200/70 transition hover:ring-brand-500 dark:bg-white/[0.06] dark:ring-white/5">
                         <span className={`size-1.5 shrink-0 rounded-full ${statusDot[p.status]}`} />
-                        <span className="text-zinc-500">{postDate(p).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span className="text-zinc-500">{postDate(p).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
                         <span className="truncate font-medium">{p.content}</span>
                       </button>
                     ))}
