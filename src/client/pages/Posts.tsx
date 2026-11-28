@@ -21,7 +21,8 @@ export default function Posts() {
   const [cursor, setCursor] = useState(new Date())
   const [status, setStatus] = useState('all')
   const [channel, setChannel] = useState('all')
-  const [editing, setEditing] = useState<{ post?: Post | null; date?: Date | null } | null>(null)
+  // ?compose=1 deep-links straight into the composer (used by Home and shareable links)
+  const [editing, setEditing] = useState<{ post?: Post | null; date?: Date | null } | null>(() => (new URLSearchParams(location.search).has('compose') ? {} : null))
 
   const filtered = useMemo(() => (posts ?? []).filter((p) =>
     (status === 'all' || p.status === status) && (channel === 'all' || p.targets.some((t) => t.channel_id === channel))), [posts, status, channel])

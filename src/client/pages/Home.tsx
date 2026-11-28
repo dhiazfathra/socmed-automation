@@ -60,7 +60,7 @@ export default function Home() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="card p-5">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-semibold">Up next</h2><Link to="/app/posts" className="flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400">Calendar <ArrowRight size={12} /></Link></div>
-          {upcoming.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing scheduled. <Link to="/app/posts" className="font-semibold text-brand-600 dark:text-brand-400">Plan a post</Link></p> : (
+          {upcoming.length === 0 ? <p className="py-6 text-center text-sm text-zinc-500">Nothing scheduled. <Link to="/app/posts?compose=1" className="font-semibold text-brand-600 dark:text-brand-400">Plan a post</Link></p> : (
             <ul className="space-y-2">
               {upcoming.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 rounded-xl bg-zinc-100/70 px-3 py-2.5 dark:bg-white/[0.04]">
