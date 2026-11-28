@@ -46,7 +46,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       <div
         role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`rise card max-h-[92vh] w-full overflow-y-auto scroll-thin rounded-b-none bg-white sm:rounded-2xl dark:bg-zinc-900 ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
+        className={`rise card h-dvh w-full overflow-y-auto scroll-thin rounded-none bg-white sm:h-auto sm:max-h-[92vh] sm:rounded-2xl dark:bg-zinc-900 ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200/70 bg-inherit px-5 py-4 dark:border-white/10">
           <h2 className="text-base font-semibold">{title}</h2>
