@@ -47,9 +47,9 @@ export default function Landing() {
 
         <div className="rise relative mx-auto mt-16 max-w-5xl">
           <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-r from-brand-500/30 via-fuchsia-500/20 to-aqua/30 blur-2xl" />
-          <div className="card relative grid gap-4 p-4 text-left sm:grid-cols-[1.4fr_1fr] sm:p-6">
+          <div className="card relative grid grid-cols-1 gap-4 p-4 text-left sm:grid-cols-[1.4fr_1fr] sm:p-6">
             <div>
-              <div className="mb-3 flex items-center justify-between text-sm font-semibold"><span>This week</span><span className="text-xs text-zinc-500">Calendar</span></div>
+              <div className="mb-3 flex min-w-0 items-center justify-between text-sm font-semibold"><span>This week</span><span className="text-xs text-zinc-500">Calendar</span></div>
               <div className="grid grid-cols-7 gap-1.5 text-center text-[11px]">
                 {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
                   <div key={i} className="rounded-lg bg-zinc-100/80 p-1.5 dark:bg-white/5">
